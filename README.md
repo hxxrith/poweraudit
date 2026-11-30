@@ -1,5 +1,7 @@
 # poweraudit
 
+[![tests](https://github.com/hxxrith/poweraudit/actions/workflows/ci.yml/badge.svg)](https://github.com/hxxrith/poweraudit/actions/workflows/ci.yml)
+
 Audit and repair Windows power plans, and read battery health out of the report
 Windows already generates.
 
