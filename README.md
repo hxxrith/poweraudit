@@ -45,6 +45,13 @@ python -m poweraudit audit
 
 Not on PyPI yet, so `pip install poweraudit` will not find it.
 
+There is no `requirements.txt` because there are no runtime dependencies. The only
+thing outside the standard library is `pytest`, and it lives in the `dev` extra:
+
+```console
+pip install ".[dev]"
+```
+
 ## Commands
 
 ### audit
@@ -149,6 +156,7 @@ else needs changing: audit, fix, JSON output and the backup cover it automatical
 ## Tests
 
 ```console
+pip install ".[dev]"
 python -m pytest
 ```
 
