@@ -23,15 +23,27 @@ Stdlib only. No dependencies, no telemetry, nothing to install beyond Python 3.9
 
 ## Install
 
+From a clone:
+
 ```console
+git clone https://github.com/hxxrith/poweraudit.git
+cd poweraudit
 pip install .
 ```
 
-Or run it straight from the source tree:
+Straight from git, no clone:
+
+```console
+pip install git+https://github.com/hxxrith/poweraudit.git
+```
+
+Or run it from the source tree with nothing installed:
 
 ```console
 python -m poweraudit audit
 ```
+
+Not on PyPI yet, so `pip install poweraudit` will not find it.
 
 ## Commands
 
