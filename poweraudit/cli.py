@@ -41,8 +41,10 @@ def _battery(path: Optional[str], enabled: bool):
 
 def cmd_audit(args: argparse.Namespace) -> int:
     scheme = _scheme(args.scheme)
-    findings = rules.evaluate(scheme)
+    findings = rules.evaluate(scheme, cool=args.cool)
     notes = list(rules.cross_checks(scheme))
+    if args.cool:
+        notes.extend(rules.cool_notes(scheme))
 
     pack = _battery(args.battery, not args.no_battery)
     if pack is not None:
@@ -88,8 +90,8 @@ def cmd_battery(args: argparse.Namespace) -> int:
 
 def cmd_fix(args: argparse.Namespace) -> int:
     scheme = _scheme(args.scheme)
-    findings = rules.evaluate(scheme)
-    actions = rules.fixes(scheme)
+    findings = rules.evaluate(scheme, cool=args.cool)
+    actions = rules.fixes(scheme, cool=args.cool)
 
     if not actions:
         print("Nothing to change: every checked setting already passes.")
@@ -202,6 +204,11 @@ def build_parser() -> argparse.ArgumentParser:
     audit.add_argument("--battery", help="path to an existing battery report HTML")
     audit.add_argument("--no-battery", action="store_true", help="skip battery analysis")
     audit.add_argument("--json", action="store_true", help="machine readable output")
+    audit.add_argument(
+        "--cool",
+        action="store_true",
+        help="accept a deliberate maximum-processor-state cap instead of flagging it",
+    )
     audit.set_defaults(func=cmd_audit)
 
     batt = sub.add_parser("battery", help="analyse battery health and discharge history")
@@ -213,6 +220,11 @@ def build_parser() -> argparse.ArgumentParser:
     repair.add_argument("--scheme", help="scheme GUID or name (default: active)")
     repair.add_argument("--dry-run", action="store_true", help="show changes only")
     repair.add_argument("--yes", action="store_true", help="skip the confirmation prompt")
+    repair.add_argument(
+        "--cool",
+        action="store_true",
+        help="keep a capped maximum processor state instead of raising it to 100%%",
+    )
     repair.add_argument(
         "--new-scheme",
         metavar="NAME",

@@ -152,6 +152,8 @@ class Rule:
     format: Callable[[int], str]
     ac: Optional[Target] = None
     dc: Optional[Target] = None
+    cool_exempt: bool = False
+    """Skipped under ``--cool``: the cap is a deliberate thermal choice, not a fault."""
 
 
 @dataclass
@@ -219,6 +221,7 @@ RULES: tuple[Rule, ...] = (
         format=pct,
         ac=Target("eq", 100),
         dc=Target("eq", 100),
+        cool_exempt=True,
     ),
     Rule(
         id="hibernate",
@@ -415,9 +418,11 @@ def find_setting(scheme: Scheme, subgroup: str, setting: str) -> Optional[Settin
     return None
 
 
-def evaluate(scheme: Scheme) -> list[Finding]:
+def evaluate(scheme: Scheme, cool: bool = False) -> list[Finding]:
     findings: list[Finding] = []
     for rule in RULES:
+        if cool and rule.cool_exempt:
+            continue
         setting = find_setting(scheme, rule.subgroup, rule.setting)
         if setting is None:
             continue
@@ -490,10 +495,37 @@ def cross_checks(scheme: Scheme) -> list[Note]:
     return notes
 
 
-def fixes(scheme: Scheme) -> list[tuple[str, str, int, bool]]:
+def cool_notes(scheme: Scheme) -> list[Note]:
+    """Report the deliberate cap that ``--cool`` stops auditing."""
+    cap = find_setting(scheme, SUB_CPU, PROCTHROTTLEMAX)
+    floor = find_setting(scheme, SUB_CPU, PROCTHROTTLEMIN)
+    if cap is None:
+        return []
+    parts = []
+    if cap.ac is not None:
+        parts.append(f"AC {cap.ac}%")
+    if cap.dc is not None:
+        parts.append(f"DC {cap.dc}%")
+    detail = (
+        f"Maximum processor state is {', '.join(parts)}. The cap is treated as a "
+        "deliberate thermal choice and is not reported as a fault."
+    )
+    if floor is not None and floor.ac is not None:
+        detail += f" Minimum state is {floor.ac}% AC."
+    return [
+        Note(
+            id="cool-cap",
+            title="Cool profile: processor cap accepted",
+            detail=detail,
+            severity=Severity.LOW,
+        )
+    ]
+
+
+def fixes(scheme: Scheme, cool: bool = False) -> list[tuple[str, str, int, bool]]:
     """Return ``(subgroup, setting, value, is_ac)`` for every writable fix."""
     actions: list[tuple[str, str, int, bool]] = []
-    for finding in evaluate(scheme):
+    for finding in evaluate(scheme, cool=cool):
         value = finding.fix_value
         if value is None:
             continue

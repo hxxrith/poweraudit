@@ -62,6 +62,38 @@ def test_missing_setting_is_skipped():
     assert rules.evaluate(empty) == []
 
 
+def _capped(scheme, value: int) -> Scheme:
+    for setting in scheme.settings:
+        if setting.alias == "PROCTHROTTLEMAX" or setting.name.startswith(
+            "Maximum processor state"
+        ):
+            setting.ac = value
+            setting.dc = value
+    return scheme
+
+
+def test_cool_accepts_a_deliberate_cap(scheme):
+    capped = _capped(scheme, 85)
+    assert any(f.rule.id == "cpu-max" for f in rules.evaluate(capped))
+    assert not any(f.rule.id == "cpu-max" for f in rules.evaluate(capped, cool=True))
+    assert not any(a[1] == rules.PROCTHROTTLEMAX for a in rules.fixes(capped, cool=True))
+
+
+def test_cool_still_flags_everything_else(scheme):
+    capped = _capped(scheme, 85)
+    plain = {f.rule.id for f in rules.evaluate(capped)}
+    cool = {f.rule.id for f in rules.evaluate(capped, cool=True)}
+    assert cool == plain - {"cpu-max"}
+
+
+def test_cool_notes_report_the_cap(scheme):
+    capped = _capped(scheme, 85)
+    notes = rules.cool_notes(capped)
+    assert len(notes) == 1
+    assert "85%" in notes[0].detail
+    assert rules.cool_notes(Scheme(guid="x", name="empty")) == []
+
+
 def test_target_comparisons():
     assert rules.Target("eq", 3).ok(3)
     assert not rules.Target("eq", 3).ok(4)

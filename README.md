@@ -76,6 +76,22 @@ HIGH   Hibernate after           DC    never              2h
 HIGH   PCI Express link state    DC    off                maximum savings
 ```
 
+#### `--cool`: a deliberate performance cap is not a fault
+
+By default a maximum processor state below 100% is reported as a low finding,
+because the rule assumes you want full burst performance. If you capped it on
+purpose — a 15 W laptop whose fan never stops, a machine used on your lap — say
+so and the finding disappears:
+
+```console
+poweraudit audit --cool
+poweraudit fix --cool --dry-run
+```
+
+Under `--cool` the cap is reported as a note instead, so you still see the value
+in force. Every other rule keeps firing. `fix --cool` also leaves the cap alone
+rather than raising it back to 100%.
+
 ### battery
 
 ```console
